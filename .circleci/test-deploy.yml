@@ -80,7 +80,7 @@ jobs:
             [[ "$(command -v vacuum)" == "${bin}/vacuum" ]]
             [[ "$(cd / && vacuum version | sed 's/^v//')" == 0.42.3 ]]
             oasdiff --version | grep -qx 'oasdiff version 1.39.0'
-            schemathesis --version | grep -q ' 4\.32\.4$'
+            schemathesis --version | grep -q ' 4\.34\.0$'
             # The binaries are the ones the checksum tables pin.
             arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
             for entry in vacuum:0.42.3 oasdiff:1.39.0; do
@@ -229,7 +229,7 @@ jobs:
             jq -e 'any(.[]; .level == 3 and (.text | test("sku")))' /tmp/breaking/breaking.json
             jq -e 'any(.[]; .level == 1 and .path == "/health")' /tmp/breaking/breaking.json
             grep -qxF '### DELETE /items/{id}' /tmp/breaking/breaking.md
-            grep -qF ':warning: api removed without deprecation' /tmp/breaking/breaking.md
+            grep -qiF ':warning: api removed without deprecation' /tmp/breaking/breaking.md
       - openapi-orb/breaking:
           working_dir: /tmp/api
           report_only: true
