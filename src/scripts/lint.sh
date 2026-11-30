@@ -260,12 +260,17 @@ COUNTS=$(jq -c --argjson ranks "${RANKS}" --argjson min "${FAIL_RANK}" '{
 FINDINGS=$(jq -r '.findings' <<< "${COUNTS}")
 TOTAL=$(jq length "${REPORT}")
 if [[ "${JUNIT}" == true ]]; then
+    # A result about the whole document, such as openapi-tags in vacuum 0.42,
+    # has a null path, and path segments can be numbers. The cases are made
+    # first, so that a jq error stops the step instead of leaving an empty
+    # report.
     # shellcheck disable=SC2016 # jq program, not shell
-    oa_junit "${JUNIT_FILE}" "vacuum (${REPORT_NAME})" "$(jq -c --argjson ranks "${RANKS}" --argjson min "${FAIL_RANK}" '[.[] | {
-        classname: .spec, name: "\(.code): \(.path | join("."))",
+    CASES=$(jq -c --argjson ranks "${RANKS}" --argjson min "${FAIL_RANK}" '[.[] | {
+        classname: .spec, name: (((.path // []) | map(tostring) | join(".")) as $path | "\(.code)\(if $path == "" then "" else ": " + $path end)"),
         status: (if $ranks[.severity_name] >= $min then "failed" else "skipped" end),
         message: "\(.severity_name): \(.message)",
-        detail: "\(.spec):\(.range.start.line):\(.range.start.character) \(.severity_name) \(.code) \(.message)"}]' "${REPORT}")"
+        detail: "\(.spec):\(.range.start.line):\(.range.start.character) \(.severity_name) \(.code) \(.message)"}]' "${REPORT}")
+    oa_junit "${JUNIT_FILE}" "vacuum (${REPORT_NAME})" "${CASES}"
 fi
 
 # --- Summary ---

@@ -456,6 +456,12 @@ check "line 0 is line 1" report_is lint.sarif '.runs[0].results[4].locations[0].
 check "every rule is named" report_is lint.sarif '[.runs[0].tool.driver.rules[].id] | length' 5
 check "JUnit fails the errors" bash -c '[[ "$(grep -o "<failure" "$1" | wc -l)" -eq 2 ]]' _ "${OUT}/junit/lint.xml"
 check "and skips the rest" bash -c '[[ "$(grep -o "<skipped" "$1" | wc -l)" -eq 3 ]]' _ "${OUT}/junit/lint.xml"
+check "naming each by its rule and path" bash -c 'grep -qF "name=\"info-contact: info\"" "$1"' _ "${OUT}/junit/lint.xml"
+run lint specs=lint/openapi.yaml report_only=true -- STUB_VACUUM_REPORT="${STUBS}/vacuum-no-path.json"
+check "a result without a path, and a path with a number, still pass with report_only" rc_is 0
+check "JUnit names the one by its rule alone" bash -c 'grep -qF "name=\"openapi-tags\"" "$1"' _ "${OUT}/junit/lint.xml"
+check "and the other's path with its number" bash -c 'grep -qF "name=\"oas3-parameter-index: paths./things/{id}.get.parameters.0\"" "$1"' _ "${OUT}/junit/lint.xml"
+check "in a JUnit report Python can read" python3 -c 'import sys, xml.etree.ElementTree as e; e.parse(sys.argv[1])' "${OUT}/junit/lint.xml"
 run lint specs=lint/openapi.yaml report_only=true -- STUB_VACUUM_REPORT="${STUBS}/vacuum-results.json"
 check "report_only reports them and passes" rc_is 0
 check "with a warning" said "WARN: report_only is true, so this step passes."
