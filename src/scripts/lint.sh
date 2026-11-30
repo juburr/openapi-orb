@@ -74,9 +74,10 @@ done
 # extra_args: vacuum's own options, never the ones the command sets itself or
 # ones that would narrow what is checked (turbo leaves out the schema rules,
 # skip-check the document check, changes and original the results outside a
-# change), and no words that aren't options, which vacuum would read as
-# another document or the report's path.
-refused=" stdin stdout no-pretty output-dir globbed-files config ruleset hard-mode functions ignore-file turbo skip-check changes original breaking-config warn-on-changes error-on-breaking "
+# change; openlint makes the report's lines zero-based), and no words that
+# aren't options, which vacuum would read as another document or the report's
+# path.
+refused=" stdin stdout no-pretty output-dir globbed-files config ruleset hard-mode functions ignore-file turbo skip-check changes original breaking-config warn-on-changes error-on-breaking openlint "
 refused_short="ionrzfTk"
 takes_value=" base timeout lookup-timeout fetch-timeout cert-file key-file ca-file "
 takes_value_short="pg"

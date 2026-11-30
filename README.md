@@ -98,7 +98,7 @@ flowchart LR
 version: 2.1
 
 orbs:
-  openapi: juburr/openapi-orb@0.2.0
+  openapi: juburr/openapi-orb@0.3.0
 
 jobs:
   openapi:
@@ -131,9 +131,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # breaking reads the base branch from git
-      - uses: juburr/openapi-orb/actions/install@v0.2.0
-      - uses: juburr/openapi-orb/actions/lint@v0.2.0
-      - uses: juburr/openapi-orb/actions/breaking@v0.2.0
+      - uses: juburr/openapi-orb/actions/install@v0.3.0
+      - uses: juburr/openapi-orb/actions/lint@v0.3.0
+      - uses: juburr/openapi-orb/actions/breaking@v0.3.0
       - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
@@ -259,10 +259,10 @@ Every parameter that names a value expands environment variables, except `output
 | Parameter | Default | Description |
 |---|---|---|
 | `tools` | `vacuum,oasdiff` | Any of `vacuum`, `oasdiff`, `schemathesis` and `uv`, separated by commas or spaces |
-| `vacuum_version` | `0.35.1` | The vacuum release |
-| `oasdiff_version` | `1.34.1` | The oasdiff release |
-| `schemathesis_version` | `4.32.4` | The Schemathesis release |
-| `uv_version` | `0.13.6` | The uv release, for Schemathesis |
+| `vacuum_version` | `0.42.3` | The vacuum release |
+| `oasdiff_version` | `1.39.0` | The oasdiff release |
+| `schemathesis_version` | `4.34.0` | The Schemathesis release |
+| `uv_version` | `0.13.10` | The uv release, for Schemathesis |
 | `python` | `3.14` | `3.11` to `3.14` for a CPython uv downloads, `system`, or an interpreter's absolute path |
 | `index_url` | `https://pypi.org/simple` | The package index to install Schemathesis from |
 | `python_install_mirror` | | A mirror of uv's Python downloads, `https://` or `file://` |
@@ -275,7 +275,7 @@ Every parameter that names a value expands environment variables, except `output
 
 | Parameter | Default | Description |
 |---|---|---|
-| `version` | `0.35.1` | The vacuum release, from 0.30.0 |
+| `version` | `0.42.3` | The vacuum release, from 0.30.0 |
 | `verify_checksums` | `strict` | `strict`, `known_versions` or `false` |
 | `install_path` | `~/.openapi-orb/bin` | Directory for `vacuum`, added to the `PATH` |
 | `download_base_url` | | An https mirror of GitHub Releases. A mirror that needs a login gets the `.netrc` entry for its host; see [Mirrors That Need a Login](#-mirrors-that-need-a-login). |
@@ -283,15 +283,15 @@ Every parameter that names a value expands environment variables, except `output
 
 ### `openapi/install_oasdiff`
 
-As `install_vacuum`, with `version` defaulting to `1.34.1`, from 1.30.0.
+As `install_vacuum`, with `version` defaulting to `1.39.0`, from 1.30.0.
 
 ### `openapi/install_uv`
 
-As `install_vacuum`, with `version` defaulting to `0.13.6`, from 0.13.0. `install_schemathesis` runs it first unless `install_uv` is false.
+As `install_vacuum`, with `version` defaulting to `0.13.10`, from 0.13.0. `install_schemathesis` runs it first unless `install_uv` is false.
 
 ### `openapi/install_schemathesis`
 
-`version` (default `4.32.4`), `python`, `index_url`, `python_install_mirror`, `caching`, `install_path`, `verify_checksums`, `download_base_url` and `uv_version`, as for `install`, and `install_uv` (default `true`): install uv first, or use the one an earlier `install_uv` put in `install_path`. Schemathesis runs from its own environment with `python -I`, through a script named `schemathesis` in `install_path`.
+`version` (default `4.34.0`), `python`, `index_url`, `python_install_mirror`, `caching`, `install_path`, `verify_checksums`, `download_base_url` and `uv_version`, as for `install`, and `install_uv` (default `true`): install uv first, or use the one an earlier `install_uv` put in `install_path`. Schemathesis runs from its own environment with `python -I`, through a script named `schemathesis` in `install_path`.
 
 ### `openapi/lint`
 
@@ -305,7 +305,7 @@ As `install_vacuum`, with `version` defaulting to `0.13.6`, from 0.13.0. `instal
 | `fail_on` | `error` | The lowest severity that is a finding: `error`, `warn`, `info` or `hint` |
 | `report_name` | `lint` | |
 
-vacuum runs once per document, as `spectral-report`. Reports: `<report_name>.json` (every result, in Spectral's format, with its document), `<report_name>.sarif`, and JUnit, with results below `fail_on` as skipped cases. A document vacuum can't read, or a ruleset it can't load, fails the step either way. vacuum never reads a `vacuum.conf.*` or a `VACUUM_*` variable, which could turn rules off: the parameters decide. `--turbo`, `--skip-check`, `--changes` and `--original`, which would narrow what is checked, are refused in `extra_args`.
+vacuum runs once per document, as `spectral-report`. Reports: `<report_name>.json` (every result, in Spectral's format, with its document), `<report_name>.sarif`, and JUnit, with results below `fail_on` as skipped cases. A document vacuum can't read, or a ruleset it can't load, fails the step either way. vacuum never reads a `vacuum.conf.*` or a `VACUUM_*` variable, which could turn rules off: the parameters decide. `--turbo`, `--skip-check`, `--changes` and `--original`, which would narrow what is checked, and `--openlint`, which makes the report's lines zero-based, are refused in `extra_args`.
 
 ### `openapi/bundle`
 
@@ -341,7 +341,7 @@ oasdiff reads the base from git (`<commit>:<path>`), `$ref`s to other files incl
 |---|---|---|
 | `spec` | (required) | The committed document |
 | `generated` | | The document generated from the code; empty when the generator wrote over `spec`, which is then compared with `HEAD`'s copy |
-| `exclude_elements` | | Differences that don't count: `examples`, `description`, `title`, `summary`, `extensions`, `endpoints` |
+| `exclude_elements` | | Differences that don't count: `examples`, `description`, `title`, `summary`, `extensions`, `endpoints`, and from oasdiff 1.36.0 `tags` |
 | `report_name` | `drift` | |
 
 Any difference oasdiff's `diff` reports is drift. Reports: `<report_name>.json` (the named changes and the full difference), `<report_name>.diff.json`, `<report_name>.md` and JUnit.
@@ -374,16 +374,16 @@ Every command has a composite action of the same name, with the same inputs and 
 
 | Action | Command |
 |---|---|
-| `juburr/openapi-orb/actions/install@v0.2.0` | `install` |
-| `juburr/openapi-orb/actions/install_vacuum@v0.2.0` | `install_vacuum` |
-| `juburr/openapi-orb/actions/install_oasdiff@v0.2.0` | `install_oasdiff` |
-| `juburr/openapi-orb/actions/install_uv@v0.2.0` | `install_uv` |
-| `juburr/openapi-orb/actions/install_schemathesis@v0.2.0` | `install_schemathesis` |
-| `juburr/openapi-orb/actions/lint@v0.2.0` | `lint` |
-| `juburr/openapi-orb/actions/bundle@v0.2.0` | `bundle` |
-| `juburr/openapi-orb/actions/breaking@v0.2.0` | `breaking` |
-| `juburr/openapi-orb/actions/drift@v0.2.0` | `drift` |
-| `juburr/openapi-orb/actions/contract_test@v0.2.0` | `contract_test` |
+| `juburr/openapi-orb/actions/install@v0.3.0` | `install` |
+| `juburr/openapi-orb/actions/install_vacuum@v0.3.0` | `install_vacuum` |
+| `juburr/openapi-orb/actions/install_oasdiff@v0.3.0` | `install_oasdiff` |
+| `juburr/openapi-orb/actions/install_uv@v0.3.0` | `install_uv` |
+| `juburr/openapi-orb/actions/install_schemathesis@v0.3.0` | `install_schemathesis` |
+| `juburr/openapi-orb/actions/lint@v0.3.0` | `lint` |
+| `juburr/openapi-orb/actions/bundle@v0.3.0` | `bundle` |
+| `juburr/openapi-orb/actions/breaking@v0.3.0` | `breaking` |
+| `juburr/openapi-orb/actions/drift@v0.3.0` | `drift` |
+| `juburr/openapi-orb/actions/contract_test@v0.3.0` | `contract_test` |
 
 What one action exports, later steps see, as with CircleCI's `BASH_ENV`. A few differences:
 
@@ -398,7 +398,7 @@ What one action exports, later steps see, as with CircleCI's `BASH_ENV`. A few d
 ## 🔒 Secure by Design
 
 - **Verified downloads.** vacuum, oasdiff and uv are checked against this orb's SHA-512 tables before they run. Schemathesis and every dependency are checked against this orb's lock with `--require-hashes`, wheels only, on a CPython uv checks against the SHA-256 it carries.
-- **No settings from the checkout.** vacuum runs with a configuration of the orb's own and no `VACUUM_*` variables; Schemathesis with the orb's `schemathesis.toml` and without `SCHEMATHESIS_HOOKS`. oasdiff reads a repository's `.oasdiff.yaml` for its policy, but never its format, level or fetching.
+- **No settings from the checkout.** vacuum runs with a configuration of the orb's own and no `VACUUM_*` variables; Schemathesis with the orb's `schemathesis.toml` and without `SCHEMATHESIS_HOOKS` or `SCHEMATHESIS_APP`, which would import Python code from the checkout. oasdiff reads a repository's `.oasdiff.yaml` for its policy, but never its format, level or fetching.
 - **Nothing executed from parameters.** `extra_args` is split like shell words, with nothing expanded or run, and options that would change what is checked or how the report is read are refused.
 - **No secrets on command lines.** `contract_test`'s headers go into a configuration file as `${NAME}` placeholders, which Schemathesis fills in from the environment; Schemathesis masks `Authorization` and the like in its output and reports.
 - **No network you didn't ask for.** oasdiff never fetches the base (`--fetch=false`), and nothing is uploaded anywhere.
@@ -437,13 +437,13 @@ An entry the install can't use as curl would, one without a login or password or
 
 ## 🔐 Checksum Verification
 
-**vacuum.** `src/install/vacuum/install.sh` holds the SHA-512 of the `vacuum` binary in the release archives of every vacuum release from **0.30.0 to 0.35.1**. `src/install/vacuum/install_hash.sh -v <version>` prints new entries after cosign verifies the release's Sigstore-signed `checksums.txt`, as signed by vacuum's publish workflow for the commit the tag names, and the archive against it.
+**vacuum.** `src/install/vacuum/install.sh` holds the SHA-512 of the `vacuum` binary in the release archives of every vacuum release from **0.30.0 to 0.42.3**. `src/install/vacuum/install_hash.sh -v <version>` prints new entries after cosign verifies the release's Sigstore-signed `checksums.txt`, as signed by vacuum's publish workflow for the commit the tag names, and the archive against it.
 
-**oasdiff.** `src/install/oasdiff/install.sh` holds the SHA-512 of the `oasdiff` binary for every release from **1.30.0 to 1.34.1**. oasdiff signs nothing, so `src/install/oasdiff/install_hash.sh -v <version>` anchors each entry to the release's `checksums.txt`.
+**oasdiff.** `src/install/oasdiff/install.sh` holds the SHA-512 of the `oasdiff` binary for every release from **1.30.0 to 1.39.0**. oasdiff signs nothing, so `src/install/oasdiff/install_hash.sh -v <version>` anchors each entry to the release's `checksums.txt`.
 
-**uv.** `src/install/uv/install.sh` covers uv **0.13.0 to 0.13.6**, checked against each release's `.sha256`.
+**uv.** `src/install/uv/install.sh` covers uv **0.13.0 to 0.13.10**, checked against each release's `.sha256`.
 
-**Schemathesis.** `src/install/schemathesis/locks.txt` holds a lock for **Schemathesis 4.32.4**, with every dependency pinned and every wheel by SHA-256, for CPython 3.11 to 3.14 on x86_64 and aarch64, glibc and musl. `src/install/lock.sh -t schemathesis -v <version>` writes a new one.
+**Schemathesis.** `src/install/schemathesis/locks.txt` holds locks for **Schemathesis 4.34.0 and 4.32.4**, with every dependency pinned and every wheel by SHA-256, for CPython 3.11 to 3.14 on x86_64 and aarch64, glibc and musl. `src/install/lock.sh -t schemathesis -v <version>` writes a new one.
 
 A release goes into a table or a lock only once it is seven days old, so a compromised release has time to come to light.
 

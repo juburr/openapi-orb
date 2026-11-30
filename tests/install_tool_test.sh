@@ -241,16 +241,16 @@ check "from PyPI, with no keyring" call_has "pip install" "--default-index https
 check "ignoring uv configuration" call_has "pip install" "--no-config"
 check "and UV_NO_CONFIG is set besides" uv_env "UV_NO_CONFIG=1"
 check "with a cache of its own" grep -q '^  env UV_CACHE_DIR=/tmp' "${STUB}/uv.log"
-check "the lock is the 4.32.4 block of src/install/schemathesis/locks.txt" diff -q <(block schemathesis 4.32.4) "${STUB}/lock.txt"
+check "the lock is the 4.34.0 block of src/install/schemathesis/locks.txt" diff -q <(block schemathesis 4.34.0) "${STUB}/lock.txt"
 check "uv runs in a directory with no project files" bash -c '! grep "^  cwd " "$1" | grep -qv "^  cwd /tmp"' _ "${STUB}/uv.log"
-check "says how many packages it pins" said "Installing schemathesis 4.32.4 from its lock (28 packages"
+check "says how many packages it pins" said "Installing schemathesis 4.34.0 from its lock (28 packages"
 check "the script that runs it is in install_path" test -x "${BIN}/schemathesis"
 check "and runs Schemathesis's CLI with python -I" grep -q "^exec '${HOME_DIR}/.openapi-orb/venvs/schemathesis/bin/python' -I -m schemathesis.cli \"\$@\"$" "${BIN}/schemathesis"
-check "which works" bash -c '[[ "$("$1" --version)" == "schemathesis 4.32.4" ]]' _ "${BIN}/schemathesis"
+check "which works" bash -c '[[ "$("$1" --version)" == "schemathesis 4.34.0" ]]' _ "${BIN}/schemathesis"
 check "the environment is in venvs/schemathesis" test -f "${HOME_DIR}/.openapi-orb/venvs/schemathesis/pyvenv.cfg"
 check "no staging directory is left" bash -c '[[ -z "$(find "$1" -maxdepth 1 -name ".schemathesis.*")" ]]' _ "${HOME_DIR}/.openapi-orb/venvs"
 check "the install record says it was verified" test "$(record .verified schemathesis)" = true
-check "with the lock's SHA-256" test "$(record .lock_sha256 schemathesis)" = "$(block schemathesis 4.32.4 | sha256sum | awk '{ print $1 }')"
+check "with the lock's SHA-256" test "$(record .lock_sha256 schemathesis)" = "$(block schemathesis 4.34.0 | sha256sum | awk '{ print $1 }')"
 check "the Python" test "$(record '.python.version + " " + .python.source' schemathesis)" = "3.14.10 uv"
 check "uv's version" test "$(record .uv schemathesis)" = "0.13.6"
 check "what is installed" test "$(record '.packages[0].name' schemathesis)" = "stub-package"
@@ -265,11 +265,11 @@ check "the script runs the new one" bash -c '[[ "$("$1" --version)" == "schemath
 
 run install_schemathesis -- STUB_TOOL=schemathesis STUB_REPORT_VERSION=9.9.9
 check "a tool that reports another version fails" rc_is 1
-check "saying so" said "schemathesis reports 'schemathesis 9.9.9', not version 4.32.4"
+check "saying so" said "schemathesis reports 'schemathesis 9.9.9', not version 4.34.0"
 check "and leaves the environment there was" bash -c '[[ "$("$1" --version)" == "schemathesis 4.32.3" ]]' _ "${BIN}/schemathesis"
 run install_schemathesis -- STUB_TOOL=schemathesis STUB_RUN_EXIT=1
 check "a tool that doesn't run fails the install" rc_is 1
-check "saying so" said "schemathesis 4.32.4 was installed, but doesn't run"
+check "saying so" said "schemathesis 4.34.0 was installed, but doesn't run"
 run install_schemathesis -- STUB_TOOL=schemathesis STUB_INSTALL_EXIT=1
 check "a failed uv pip install fails the install" rc_is 1
 check "with uv's error" said "hash mismatch for some-package"
@@ -278,9 +278,9 @@ check "and leaves the environment there was" bash -c '[[ "$("$1" --version)" == 
 echo "=== verify_checksums"
 run install_schemathesis version=9.9.9 -- STUB_TOOL=schemathesis
 check "strict refuses a release without a lock" rc_is 1
-check "naming the ones it has" said "It has locks for: 4.32.4."
+check "naming the ones it has" said "It has locks for: 4.34.0 4.32.4."
 check "before running uv" not_called "python"
-run install_schemathesis version=v4.32.4 -- STUB_TOOL=schemathesis
+run install_schemathesis version=v4.34.0 -- STUB_TOOL=schemathesis
 check "a leading v is ignored" rc_is 0
 run install_schemathesis version=9.9.9 verify_checksums=known_versions -- STUB_TOOL=schemathesis
 check "known_versions installs a release without a lock" rc_is 0
@@ -289,13 +289,13 @@ check "without --require-hashes" call_lacks "pip install" "--require-hashes"
 check "but still wheels only" call_has "pip install" "--only-binary :all:"
 check "the requirement is the release" call_has "pip install" " schemathesis==9.9.9"
 check "and the record says it wasn't verified" test "$(record .verified schemathesis)" = false
-run install_schemathesis version=4.32.4 verify_checksums=false -- STUB_TOOL=schemathesis
+run install_schemathesis version=4.34.0 verify_checksums=false -- STUB_TOOL=schemathesis
 check "false installs a listed release unverified too" rc_is 0
 check "with a warning" said "WARN: verify_checksums is false"
-run install_schemathesis version='$ORB_TEST_VERSION' -- STUB_TOOL=schemathesis ORB_TEST_VERSION=4.32.4 PATH="${WORK}/cli:${WORK}/path:${CLEAN_PATH}"
+run install_schemathesis version='$ORB_TEST_VERSION' -- STUB_TOOL=schemathesis ORB_TEST_VERSION=4.34.0 PATH="${WORK}/cli:${WORK}/path:${CLEAN_PATH}"
 check "a version from an environment variable is expanded by the CircleCI CLI" rc_is 0
-check "to the release it names" said "Installing schemathesis 4.32.4 from its lock"
-run install_schemathesis version='$ORB_TEST_VERSION' -- STUB_TOOL=schemathesis ORB_TEST_VERSION=4.32.4
+check "to the release it names" said "Installing schemathesis 4.34.0 from its lock"
+run install_schemathesis version='$ORB_TEST_VERSION' -- STUB_TOOL=schemathesis ORB_TEST_VERSION=4.34.0
 check "without the CLI it is taken as is" rc_is 1
 check "and refused, since it isn't a release" said "version must be a schemathesis release, such as 1.2.3, not '\$ORB_TEST_VERSION'"
 

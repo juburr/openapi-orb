@@ -10,9 +10,9 @@ description: >
 parameters:
   version:
     type: string
-    default: "4.32.4"
+    default: "4.34.0"
     description: >
-      The schemathesis release to install, such as 4.32.4. strict verification
+      The schemathesis release to install, such as 4.34.0. strict verification
       installs only the releases this orb has a lock for. A leading "v" is
       ignored, and environment variables are expanded.
   index_url:
@@ -65,7 +65,7 @@ parameters:
       command does.
   uv_version:
     type: string
-    default: "0.13.6"
+    default: "0.13.10"
     description: The version of uv to install first (see install_uv). Environment variables are expanded.
   download_base_url:
     type: string
