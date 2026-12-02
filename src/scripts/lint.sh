@@ -74,9 +74,10 @@ done
 # extra_args: vacuum's own options, never the ones the command sets itself or
 # ones that would narrow what is checked (turbo leaves out the schema rules,
 # skip-check the document check, changes and original the results outside a
-# change), and no words that aren't options, which vacuum would read as
-# another document or the report's path.
-refused=" stdin stdout no-pretty output-dir globbed-files config ruleset hard-mode functions ignore-file turbo skip-check changes original breaking-config warn-on-changes error-on-breaking "
+# change; openlint makes the report's lines zero-based), and no words that
+# aren't options, which vacuum would read as another document or the report's
+# path.
+refused=" stdin stdout no-pretty output-dir globbed-files config ruleset hard-mode functions ignore-file turbo skip-check changes original breaking-config warn-on-changes error-on-breaking openlint "
 refused_short="ionrzfTk"
 takes_value=" base timeout lookup-timeout fetch-timeout cert-file key-file ca-file "
 takes_value_short="pg"
@@ -259,12 +260,17 @@ COUNTS=$(jq -c --argjson ranks "${RANKS}" --argjson min "${FAIL_RANK}" '{
 FINDINGS=$(jq -r '.findings' <<< "${COUNTS}")
 TOTAL=$(jq length "${REPORT}")
 if [[ "${JUNIT}" == true ]]; then
+    # A result about the whole document, such as openapi-tags in vacuum 0.42,
+    # has a null path, and path segments can be numbers. The cases are made
+    # first, so that a jq error stops the step instead of leaving an empty
+    # report.
     # shellcheck disable=SC2016 # jq program, not shell
-    oa_junit "${JUNIT_FILE}" "vacuum (${REPORT_NAME})" "$(jq -c --argjson ranks "${RANKS}" --argjson min "${FAIL_RANK}" '[.[] | {
-        classname: .spec, name: "\(.code): \(.path | join("."))",
+    CASES=$(jq -c --argjson ranks "${RANKS}" --argjson min "${FAIL_RANK}" '[.[] | {
+        classname: .spec, name: (((.path // []) | map(tostring) | join(".")) as $path | "\(.code)\(if $path == "" then "" else ": " + $path end)"),
         status: (if $ranks[.severity_name] >= $min then "failed" else "skipped" end),
         message: "\(.severity_name): \(.message)",
-        detail: "\(.spec):\(.range.start.line):\(.range.start.character) \(.severity_name) \(.code) \(.message)"}]' "${REPORT}")"
+        detail: "\(.spec):\(.range.start.line):\(.range.start.character) \(.severity_name) \(.code) \(.message)"}]' "${REPORT}")
+    oa_junit "${JUNIT_FILE}" "vacuum (${REPORT_NAME})" "${CASES}"
 fi
 
 # --- Summary ---

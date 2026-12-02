@@ -456,6 +456,12 @@ check "line 0 is line 1" report_is lint.sarif '.runs[0].results[4].locations[0].
 check "every rule is named" report_is lint.sarif '[.runs[0].tool.driver.rules[].id] | length' 5
 check "JUnit fails the errors" bash -c '[[ "$(grep -o "<failure" "$1" | wc -l)" -eq 2 ]]' _ "${OUT}/junit/lint.xml"
 check "and skips the rest" bash -c '[[ "$(grep -o "<skipped" "$1" | wc -l)" -eq 3 ]]' _ "${OUT}/junit/lint.xml"
+check "naming each by its rule and path" bash -c 'grep -qF "name=\"info-contact: info\"" "$1"' _ "${OUT}/junit/lint.xml"
+run lint specs=lint/openapi.yaml report_only=true -- STUB_VACUUM_REPORT="${STUBS}/vacuum-no-path.json"
+check "a result without a path, and a path with a number, still pass with report_only" rc_is 0
+check "JUnit names the one by its rule alone" bash -c 'grep -qF "name=\"openapi-tags\"" "$1"' _ "${OUT}/junit/lint.xml"
+check "and the other's path with its number" bash -c 'grep -qF "name=\"oas3-parameter-index: paths./things/{id}.get.parameters.0\"" "$1"' _ "${OUT}/junit/lint.xml"
+check "in a JUnit report Python can read" python3 -c 'import sys, xml.etree.ElementTree as e; e.parse(sys.argv[1])' "${OUT}/junit/lint.xml"
 run lint specs=lint/openapi.yaml report_only=true -- STUB_VACUUM_REPORT="${STUBS}/vacuum-results.json"
 check "report_only reports them and passes" rc_is 0
 check "with a warning" said "WARN: report_only is true, so this step passes."
@@ -529,7 +535,7 @@ done
 run lint extra_args='--base /specs --remote=false -g 30'
 check "extra_args vacuum takes" rc_is 0
 check "reach it" has vacuum spectral-report --base /specs --remote=false -g 30 --
-for words in --turbo -T -qT --skip-check --changes=x.json --config=x.yaml '--ruleset x' --hard-mode -o other.yaml --base; do
+for words in --turbo -T -qT --skip-check --changes=x.json --config=x.yaml '--ruleset x' --hard-mode -o other.yaml --base --openlint; do
     run lint extra_args="${words}"
     check "extra_args '${words}' is refused" rc_is 1
     check "before vacuum runs" no_calls
@@ -771,7 +777,7 @@ printf '{"openapi": "3.1.0"}\n' > "${JOB}/generated.json"
 run drift spec=openapi.yaml generated=generated.json
 check "a generated document that matches passes" rc_is 0
 check "saying so" said "The documents match: generated.json (generated) against openapi.yaml (committed)."
-check "oasdiff's diff compares them" has oasdiff diff --format json --fetch=false -- openapi.yaml generated.json
+check "oasdiff's diff compares them" has oasdiff diff --format json --fetch=false --case-insensitive-headers -- openapi.yaml generated.json
 check "both are checked to be OpenAPI 3" [ "$(calls_of oasdiff validate)" -eq 2 ]
 check "drift.json says there is no drift" report_is drift.json '.drift' false
 run drift spec=openapi.yaml generated=generated.json -- STUB_DIFF="${STUBS}/oasdiff-diff.json" STUB_CHANGELOG="${STUBS}/oasdiff-changelog-info.json"
@@ -803,6 +809,9 @@ check "a generated document that doesn't exist fails" rc_is 1
 check "saying to generate it first" said "Generate the document from the"
 run drift spec=openapi.yaml generated=generated.json exclude_elements='description, examples'
 check "exclude_elements reaches oasdiff's diff" has oasdiff diff --exclude-elements=description,examples
+check "which compares header names whatever their case" has oasdiff diff --case-insensitive-headers
+run drift spec=openapi.yaml generated=generated.json exclude_elements=tags
+check "tags can be excluded too" has oasdiff diff --exclude-elements=tags
 run drift spec=openapi.yaml generated=generated.json exclude_elements=comments
 check "an unknown element is refused" rc_is 1
 run drift spec=openapi.yaml generated=generated.json report_only=true -- STUB_DIFF_EXIT=102
@@ -825,7 +834,7 @@ for words in --fail-on-diff --format=yaml -e examples other.yaml --match-path; d
 done
 
 echo "=== contract_test: the run"
-run contract_test spec=openapi.yaml url=http://localhost:8080 wait_for_api=0 -- SCHEMATHESIS_HOOKS=evil.hooks SCHEMATHESIS_BASE_URL=http://evil.example
+run contract_test spec=openapi.yaml url=http://localhost:8080 wait_for_api=0 -- SCHEMATHESIS_HOOKS=evil.hooks SCHEMATHESIS_APP=evil:app SCHEMATHESIS_BASE_URL=http://evil.example
 check "an API that passes every check passes" rc_is 0
 check "the summary" said "Schemathesis tested 4 operations with 240 test cases (seed 12345): 0 kinds of failure, 0 failures."
 jq '.seed = 0' "${STUBS}/st-pass.json" | sed 's/"seed": 0/"seed": 82422991785393504163937752414868088611/' > "${WORK}/st-seed.json"
@@ -839,6 +848,7 @@ check "one worker" has schemathesis --config-file --workers 1
 check "JUnit where CircleCI stores it" has schemathesis --config-file --report-junit-path "${OUT}/junit/contract-test.xml"
 check "which turns off the request cache" grep -qx 'enabled = false' "${STUB}/config.toml"
 check "without SCHEMATHESIS_HOOKS, which would run a module" no_meta schemathesis --config-file '^SCHEMATHESIS_HOOKS='
+check "or SCHEMATHESIS_APP, which would import one too" no_meta schemathesis --config-file '^SCHEMATHESIS_APP='
 check "or SCHEMATHESIS_BASE_URL" no_meta schemathesis --config-file '^SCHEMATHESIS_BASE_URL='
 check "Hypothesis keeps its files out of the checkout" bash -c 'grep -q "^HYPOTHESIS_STORAGE_DIRECTORY=/tmp/" "${1%.args}.meta"' _ "$(call schemathesis --config-file)"
 check "the JSON report is contract-test.json" report_is contract-test.json '.stop_reason' '"completed"'
@@ -935,7 +945,7 @@ check "a url without its scheme is refused" rc_is 1
 run contract_test spec=openapi.yaml url=http://localhost:8080 wait_for_api=0 extra_args='--mode positive --max-failures 3'
 check "extra_args Schemathesis takes" rc_is 0
 check "reach it" has schemathesis --config-file --mode positive --max-failures 3
-for words in '-H X:y' '--header=X:y' '--auth u:p' -a --report=har --url=http://x '--seed 1' other.yaml; do
+for words in '-H X:y' '--header=X:y' '--auth u:p' -a --report=har --url=http://x '--seed 1' '--app main:app' --app=main:app other.yaml; do
     run contract_test spec=openapi.yaml url=http://localhost:8080 wait_for_api=0 extra_args="${words}"
     check "extra_args '${words}' is refused" rc_is 1
 done

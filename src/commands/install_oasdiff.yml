@@ -48,9 +48,9 @@ parameters:
       verification and is not recommended.
   version:
     type: string
-    default: "1.34.1"
+    default: "1.39.0"
     description: >
-      Version of oasdiff to install, such as 1.34.1. A leading "v" is ignored, and
+      Version of oasdiff to install, such as 1.39.0. A leading "v" is ignored, and
       environment variables are expanded.
 steps:
   - when:

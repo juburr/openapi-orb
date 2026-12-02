@@ -20,19 +20,19 @@ inputs:
   vacuum_version:
     description: >
       The vacuum release, when tools names it.
-    default: "0.35.1"
+    default: "0.42.3"
   oasdiff_version:
     description: >
       The oasdiff release, when tools names it.
-    default: "1.34.1"
+    default: "1.39.0"
   schemathesis_version:
     description: >
       The Schemathesis release, when tools names it.
-    default: "4.32.4"
+    default: "4.34.0"
   uv_version:
     description: >
       The uv release, when tools names schemathesis or uv.
-    default: "0.13.6"
+    default: "0.13.10"
   python:
     description: >
       The Python Schemathesis runs on: 3.11 to 3.14 for a CPython that uv downloads

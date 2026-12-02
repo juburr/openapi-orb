@@ -61,9 +61,9 @@ if [[ -n "${GENERATED}" && "${GENERATED}" -ef "${SPEC}" ]]; then
 fi
 for element in ${EXCLUDE[@]+"${EXCLUDE[@]}"}; do
     case "${element}" in
-        examples | description | title | summary | extensions | endpoints) ;;
+        examples | description | title | summary | extensions | endpoints | tags) ;;
         *)
-            echo "ERROR: exclude_elements takes examples, description, title, summary, extensions and endpoints," >&2
+            echo "ERROR: exclude_elements takes examples, description, title, summary, extensions, endpoints and tags," >&2
             echo "  not '${element}'." >&2
             exit 1
             ;;
@@ -132,7 +132,9 @@ echo "Comparing ${LABEL}."
 oa_oasdiff_openapi "committed document" "${BASE}"
 oa_oasdiff_openapi "generated document" "${REVISION}"
 
-DIFF_ARGS=(--fetch=false)
+# HTTP header names are case-insensitive. oasdiff's diff ignores their case by
+# default before 1.40.0, and needs the flag from then on.
+DIFF_ARGS=(--fetch=false --case-insensitive-headers)
 if [[ ${#EXCLUDE[@]} -gt 0 ]]; then
     DIFF_ARGS+=("--exclude-elements=$(IFS=,; echo "${EXCLUDE[*]}")")
 fi

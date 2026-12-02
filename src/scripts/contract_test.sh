@@ -149,7 +149,7 @@ for word in ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}; do
     case "${word}" in
         --report | --report=* | --report-* | --url | --url=* | --origin* | --config-file* | --checks* | --exclude-checks* \
             | --phases* | --max-examples* | --seed* | --workers* | --request-timeout* | --wait-for-schema* | --header* \
-            | --auth* | --generation-database* | --baseline-update* | --baseline-prune* | -H* | -a* | -u* | -c* | -n* | -w*)
+            | --auth* | --generation-database* | --baseline-update* | --baseline-prune* | --app* | -H* | -a* | -u* | -c* | -n* | -w*)
             echo "ERROR: extra_args can't hold '${word}': the contract_test command sets it, or it would put a secret on the" >&2
             echo "  command line (use headers, with \${NAME} placeholders, or config)." >&2
             exit 1
@@ -300,9 +300,10 @@ fi
 oa_show_command schemathesis "${ARGS[@]}" | sed 's/^/  /'
 CODE=0
 # Hypothesis keeps its example database and caches beside the work directory,
-# not in the checkout, and SCHEMATHESIS_HOOKS, which would run a Python
-# module, and the variables that stand in for parameters are left out.
-env -u SCHEMATHESIS_HOOKS -u SCHEMATHESIS_BASE_URL -u SCHEMATHESIS_ORIGIN -u SCHEMATHESIS_WAIT_FOR_SCHEMA \
+# not in the checkout, and SCHEMATHESIS_HOOKS and SCHEMATHESIS_APP, which
+# would import a Python module from the working directory, and the variables
+# that stand in for parameters are left out.
+env -u SCHEMATHESIS_HOOKS -u SCHEMATHESIS_APP -u SCHEMATHESIS_BASE_URL -u SCHEMATHESIS_ORIGIN -u SCHEMATHESIS_WAIT_FOR_SCHEMA \
     HYPOTHESIS_STORAGE_DIRECTORY="${WORK}/hypothesis" NO_COLOR=1 "${OA_TOOL}" "${ARGS[@]}" || CODE=$?
 echo "Schemathesis exited with ${CODE}."
 

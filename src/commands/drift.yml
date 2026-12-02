@@ -30,8 +30,8 @@ parameters:
     default: ""
     description: >
       Differences that don't count, separated by commas or spaces: examples,
-      description, title, summary, extensions and endpoints. Environment
-      variables are expanded.
+      description, title, summary, extensions, endpoints and tags (oasdiff
+      1.36.0 and later). Environment variables are expanded.
   extra_args:
     type: string
     default: ""
